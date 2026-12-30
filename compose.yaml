@@ -18,7 +18,8 @@ x-environment: &environment
   # Closed membership: every node dials a fixed list, so there is nothing to discover.
   BESU_DISCOVERY_ENABLED: "false"
   BESU_STATIC_NODES_FILE: /config/static-nodes.json
-  # Free gas: these two plus zeroBaseFee in the genesis.
+  # Free gas: zeroBaseFee in the genesis plus a zero minimum on every node. The Besu docs also ask
+  # for the balance check to be off, although 26.12.1 mined free transactions with it on.
   BESU_MIN_GAS_PRICE: "0"
   BESU_TX_POOL_ENABLE_BALANCE_CHECK: "false"
   # Both allowlists are read from /data/permissions_config.toml.

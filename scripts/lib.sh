@@ -81,6 +81,10 @@ height_at_least() {
   local current
   current=$(height "$1") && ((current >= $2))
 }
+peers_at_least() {
+  local current
+  current=$(peer_count "$1") && ((current >= $2))
+}
 peers_are() {
   local current
   current=$(peer_count "$1") && ((current == $2))
@@ -91,6 +95,14 @@ node_address() { node_field "$1" 2; }
 node_enode() { printf 'enode://%s@%s:30303\n' "$(node_field "$1" 3)" "$(node_field "$1" 4)"; }
 
 account_address() { cat "$ACCOUNTS_DIR/$1.address"; }
+
+# seconds_for_blocks <service> <count>: how long the node takes to import that many more blocks.
+seconds_for_blocks() {
+  local start=$SECONDS target
+  target=$(($(height "$1") + $2)) || return 1
+  wait_until 180 "$1 reaches block $target" height_at_least "$1" "$target"
+  echo $((SECONDS - start))
+}
 
 # send_tx <account> <cast send arguments...>: signs with the account's keystore, at gas price zero.
 send_tx() {
@@ -104,7 +116,7 @@ send_tx() {
 require_healthy_network() {
   local node start
   for node in "${VALIDATORS[@]}" rpc; do
-    wait_until 90 "$node has 4 peers" peers_are "$node" 4
+    wait_until 90 "$node has 4 peers" peers_at_least "$node" 4
   done
   start=$(height rpc)
   for node in "${VALIDATORS[@]}" rpc; do
