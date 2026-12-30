@@ -88,23 +88,26 @@ asset**. They are independent, and `scenario.sh` shows it with one account, the 
 ## Measured results
 
 One run from a clean clone on 2026-12-30: macOS, Docker 23.0.5 with 5 CPUs and 8 GB, one host, blocks
-every 2 s, a chain of fewer than 120 blocks. Times are in whole seconds and include the start of the
-Besu process. They change between runs and are not a benchmark.
+every 2 s, a chain of about 100 blocks. Times are in whole seconds and include the start of the Besu
+process. They are not a benchmark.
 
 | Measurement | Result | Script |
 | --- | --- | --- |
 | 8 blocks with four validators | 15 s | `drill-one-validator-down.sh` |
-| 8 blocks with three validators | 23 s | `drill-one-validator-down.sh` |
-| 20 s without quorum, then start only the two crashed validators | blocks resume after 35 s | `drill-quorum-loss.sh` |
-| 20 s without quorum, then restart all four | blocks resume after 21 s | `drill-quorum-loss.sh` |
-| 45 s without quorum, then start only the two crashed validators | blocks resume after 69 s | `drill-quorum-loss.sh 45` |
-| 45 s without quorum, then restart all four | blocks resume after 16 s | `drill-quorum-loss.sh 45` |
-| Restored validator syncs 48 blocks | 13 s after it starts | `drill-restore.sh` |
-| Restored validator proposes a block | 18 s after it starts | `drill-restore.sh` |
-| Restarted RPC node answers and has caught up | 9 s after it starts | `drill-rpc-down.sh` |
+| 8 blocks with three validators | 24 s | `drill-one-validator-down.sh` |
+| Restored validator syncs 72 blocks | 11 s after it starts | `drill-restore.sh` |
+| Restored validator proposes a block | 14 s after it starts | `drill-restore.sh` |
+| Restarted RPC node answers and has caught up | 8 s after it starts | `drill-rpc-down.sh` |
 
-Recovery with only the two crashed validators gets slower as the outage gets longer. Restarting all four
-does not show that growth. The reason is in
+Recovery from a quorum loss varies more, so this table has every run made that day. The last value of
+each row is from the run above.
+
+| Outage | Start only the two crashed validators | Restart all four | Script |
+| --- | --- | --- | --- |
+| 20 s | 36, 35, 35, 69 s | 17, 13, 21, 10 s | `drill-quorum-loss.sh` |
+| 45 s | 69, 69, 74 s | 11, 16, 15 s | `drill-quorum-loss.sh 45` |
+
+The first column moves in steps, because the round timeout doubles. The reason is in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#3-consensus-and-fault-tolerance).
 
 ## Documents

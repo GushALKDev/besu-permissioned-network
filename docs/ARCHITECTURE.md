@@ -1,7 +1,7 @@
 # Architecture
 
 This document explains the decisions behind the network, what they give and what they do not. Every
-measured number comes from the run described in the [README](../README.md#measured-results).
+measured number comes from the runs described in the [README](../README.md#measured-results).
 
 ## 1. Topology
 
@@ -52,14 +52,15 @@ Four is the minimum that tolerates one malicious validator. These are the same f
 budgets: with one of four offline, there is no margin for a second problem.
 
 **One validator down.** Blocks continue but slow down. When it is the turn of the missing validator, the
-others wait for the 4 s round timeout before the next one proposes. Measured: 8 blocks in 23 s, not 15 s.
+others wait for the 4 s round timeout before the next one proposes. Measured: 8 blocks in 24 s, not 15 s.
 
 **Quorum lost.** Each failed round doubles the timeout: 4, 8, 16, 32 s. Restarted validators begin again
-at round 0, while the survivors are already in a later round. Three validators must meet in the same
-round. After a 20 s outage that is round 3, which a restarted validator reaches after 4 + 8 + 16 = 28 s,
-plus its start time. After 45 s it is round 4, reached after 60 s. So the recovery time grows with the
-outage: 35 s and 69 s measured. Restarting all the validators puts them at round 0 together and removes
-that wait: 21 s and 16 s measured.
+at round 0, while the survivors are already in a later round, and three validators must meet in the same
+one. A restarted validator reaches round 3 after 4 + 8 + 16 = 28 s and round 4 after 60 s, plus its start
+time. So recovery takes about 35 s or about 70 s here, depending on which round the survivors can still
+join. The three runs with a 45 s outage match round 4. With 20 s, three runs match round 3 and one matches
+round 4: 20 s plus the start time falls close to the change of round at 28 s. Longer outages add larger
+steps. Restarting all the validators puts them at round 0 together: 10 to 21 s in every run.
 
 ## 4. Permissioning
 
@@ -153,10 +154,10 @@ on one machine:
 
 | Failure | Service lost | Time to recover |
 | --- | --- | --- |
-| One validator | None. 8 blocks took 23 s instead of 15 s | Not needed for service |
-| Validator data lost, key in the backup | None | 13 s to sync, 18 s to propose a block |
-| Quorum lost for 45 s | All writes. Reads still work | 69 s, or 16 s restarting all four |
-| RPC node | All client access | 9 s |
+| One validator | None. 8 blocks took 24 s instead of 15 s | Not needed for service |
+| Validator data lost, key in the backup | None | 11 s to sync, 14 s to propose a block |
+| Quorum lost for 45 s | All writes. Reads still work | 74 s, or 15 s restarting all four |
+| RPC node | All client access | 8 s |
 
 Two warnings. These times start when the operator acts, so detection and decision come on top. A rebuilt
 validator replays the whole chain, so its time grows with the chain. A copy of the data or snap sync
