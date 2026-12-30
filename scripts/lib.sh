@@ -18,6 +18,15 @@ fail() {
   exit 1
 }
 
+# quiet <command...>: hides the output unless the command fails.
+quiet() {
+  local output
+  output=$("$@" 2>&1) || {
+    printf '%s\n' "$output" >&2
+    return 1
+  }
+}
+
 require_tools() {
   local tool
   for tool in docker jq cast curl; do
@@ -57,18 +66,38 @@ node_rpc() {
     cat <&3' _ "$body" </dev/null | sed '1,/^\r*$/d' | jq -er 'if .error then error(.error.message) else .result end'
 }
 
-height() { printf '%d\n' "$(node_rpc "$1" eth_blockNumber)"; }
-peer_count() { printf '%d\n' "$(node_rpc "$1" net_peerCount)"; }
+# A failed call must not read as zero, so the RPC status is checked before the conversion.
+node_number() {
+  local hex
+  hex=$(node_rpc "$1" "$2") || return 1
+  printf '%d\n' "$hex"
+}
+height() { node_number "$1" eth_blockNumber; }
+peer_count() { node_number "$1" net_peerCount; }
 block_hash() { node_rpc "$1" eth_getBlockByNumber "[\"$(printf '0x%x' "$2")\",false]" | jq -er .hash; }
 
-height_at_least() { (($(height "$1") >= $2)); }
-peers_are() { (($(peer_count "$1") == $2)); }
+height_at_least() {
+  local current
+  current=$(height "$1") && ((current >= $2))
+}
+peers_are() {
+  local current
+  current=$(peer_count "$1") && ((current == $2))
+}
 
 node_field() { awk -v node="$1" -v field="$2" '$1 == node { print $field }' "$NETWORK_DIR/nodes.txt"; }
 node_address() { node_field "$1" 2; }
 node_enode() { printf 'enode://%s@%s:30303\n' "$(node_field "$1" 3)" "$(node_field "$1" 4)"; }
 
 account_address() { cat "$ACCOUNTS_DIR/$1.address"; }
+
+# send_tx <account> <cast send arguments...>: signs with the account's keystore, at gas price zero.
+send_tx() {
+  local account=$1
+  shift
+  cast send --rpc-url "$RPC_URL" --keystore "$ACCOUNTS_DIR/$account" --password-file "$ACCOUNTS_DIR/password" \
+    --legacy --gas-price 0 --json "$@"
+}
 
 # The precondition of every check and drill: five nodes, fully meshed, producing blocks.
 require_healthy_network() {

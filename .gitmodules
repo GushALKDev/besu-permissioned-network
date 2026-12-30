@@ -1,0 +1,3 @@
+[submodule "lib/evm-rwa-security-token"]
+	path = lib/evm-rwa-security-token
+	url = https://github.com/GushALKDev/evm-rwa-security-token
