@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  network:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.7.1
+      - name: Lint the scripts
+        run: shellcheck -x scripts/*.sh config/*.sh
+      - name: Start the network
+        run: scripts/up.sh
+      - name: Permission checks
+        run: scripts/check-permissions.sh
+      - name: Deploy the token
+        run: scripts/deploy-token.sh
+      - name: Token scenario
+        run: scripts/scenario.sh
+      - name: "Drill: one validator down"
+        run: scripts/drill-one-validator-down.sh
+      - name: "Drill: quorum loss"
+        run: scripts/drill-quorum-loss.sh
+      - name: "Drill: restore a validator"
+        run: scripts/drill-restore.sh
+      - name: "Drill: RPC node down"
+        run: scripts/drill-rpc-down.sh
+      - name: Node logs
+        if: failure()
+        run: docker compose logs --tail 100
+      - name: Tear down
+        if: always()
+        run: scripts/down.sh
