@@ -66,7 +66,7 @@ at a time. `down.sh` deletes the keys: the next `up.sh` creates a new network.
 
 | Script | What it proves |
 | --- | --- |
-| `check-permissions.sh` | The five nodes hold the same lists. An unlisted account is rejected by the RPC node and by a validator. An unlisted sixth node gets no peers and no blocks. Each rejection has a control: the same request works once the account or node is listed. |
+| `check-permissions.sh` | The five nodes hold the same lists. An unlisted account is rejected by the RPC node and by a validator. An unlisted sixth node, at an unlisted address, gets no peers and no blocks. Each rejection has a control: the same request works once the account or node is listed. |
 | `deploy-token.sh` | The unmodified deployment script of the token repository runs on this network, with separate issuer, agent and custodian accounts. |
 | `scenario.sh` | Two investors are registered, tokens are minted and a valid transfer goes through. A transfer to an unverified recipient reverts. |
 | `drill-one-validator-down.sh` | With 3 of 4 validators the network keeps producing blocks, more slowly, and still mines transactions. |
@@ -84,6 +84,9 @@ asset**. They are independent, and `scenario.sh` shows it with one account, the 
 | investor 1, investor 2 | listed | verified | may send transactions and hold tokens |
 | prospect | listed | not verified | its transactions are mined, a transfer to it reverts with `RecipientNotVerified` |
 | unlisted | not listed | not verified | its transactions are rejected before they reach a block |
+
+The node allowlist has a limit worth knowing: Besu 26.12.1 matches the address, not the node key. See
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#4-permissioning).
 
 ## Measured results
 

@@ -39,6 +39,9 @@ Setup creates an identity for a sixth node, `outsider`. The example uses it.
 4. To make the other nodes dial it too, add the enode to `.network/config/static-nodes.json`. They read
    that file when they start.
 
+Besu 26.12.1 checks only the IP and port of an entry, so do not leave the address of a removed or stopped
+node in the list if somebody else could use it.
+
 To remove it, stop the node, take the enode out of both files and run `scripts/apply-allowlist.sh`. A
 connected node is disconnected when the validators reload the list. If it is a validator, vote it out
 first.

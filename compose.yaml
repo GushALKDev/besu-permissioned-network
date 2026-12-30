@@ -78,7 +78,7 @@ services:
     volumes: ["rpc:/data", "./.network/config:/config:ro"]
     networks: { chain: { ipv4_address: 172.30.41.20 } }
 
-  # Sixth node for the permission check. Same configuration, but its key is in no allowlist.
+  # Sixth node for the permission check. Same configuration, but its enode is in no allowlist.
   outsider:
     <<: *node
     profiles: [outsider]
@@ -116,6 +116,6 @@ volumes:
   outsider:
 
 networks:
-  # Fixed addresses: the node allowlist matches the key, the IP and the port.
+  # Fixed addresses: Besu 26.12.1 matches the node allowlist by IP and port, not by key.
   chain:
     ipam: { config: [{ subnet: 172.30.41.0/24 }] }

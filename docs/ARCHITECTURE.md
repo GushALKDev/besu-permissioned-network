@@ -80,7 +80,11 @@ feature:
 - **It controls access to nodes you run.** A member can still give the data to somebody outside.
 - **Nothing keeps the lists equal.** `scripts/apply-allowlist.sh` does it here. Between organisations it
   needs an agreed process and a check for differences.
-- **The node list matches the public key, IP and port.** A member that changes address must be listed again.
+- **The node list matches the IP and port, not the public key.** The Besu 26.12.1 source compares only
+  those two, although each entry contains the key. In a manual test, a node with an unlisted key and the
+  address of a stopped validator connected and synced the chain. It cannot sign blocks, because validators
+  are identified by key, but it can read everything. So the list is an address filter, not proof of
+  identity: the network must control who can use a member's address, for example with a VPN and a firewall.
 - **It is coarse.** It says who may send, not which contract or function they may call.
 
 ## 5. Network permissions and token compliance
@@ -192,5 +196,6 @@ private transaction manager, was removed in Besu 25.6.0. The options now are:
 - Validator keys in an HSM and an external signer for the accounts.
 - Metrics and alerts: block height, peers, round changes, differences between allowlists.
 - Validators on separate sites, first with network partition tests.
+- Authenticated links between nodes (VPN or similar), because the node allowlist does not check keys.
 - Kubernetes, Terraform, a block explorer, performance tests, delivery versus payment.
 - A permissioning plugin, if the allowlists need one shared source.
