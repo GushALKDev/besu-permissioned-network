@@ -30,7 +30,7 @@ quiet() {
 
 require_tools() {
   local tool
-  for tool in docker jq cast curl; do
+  for tool in docker jq cast openssl; do
     command -v "$tool" >/dev/null || fail "$tool is required"
   done
 }

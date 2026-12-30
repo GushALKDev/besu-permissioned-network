@@ -35,7 +35,7 @@ flowchart LR
 
 ## Requirements
 
-Docker with Compose v2, Foundry (`forge` and `cast`), `jq`, `curl`, `openssl` and bash. The network
+Docker with Compose v2, Foundry (`forge` and `cast`), `jq`, `openssl` and bash. The network
 uses port 8545 on 127.0.0.1 (set `RPC_PORT` to change it), the subnet 172.30.41.0/24 and about 2 GB of
 memory. Tested on macOS with Docker 23.0.5 (arm64).
 

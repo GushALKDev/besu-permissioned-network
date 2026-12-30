@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs inside the setup container. Writes one new key into each node volume and prints only public
 # data: "<node> <address> <public key>" per node, then "extraData <hex>".
-# The private keys never reach the host file system.
+# Setup never writes a private node key to the host. A backup does: see scripts/drill-restore.sh.
 set -euo pipefail
 
 nodes=(validator-1 validator-2 validator-3 validator-4 rpc outsider)

@@ -7,14 +7,12 @@ measured number comes from the run described in the [README](../README.md#measur
 
 Four QBFT validators and one RPC node that does not validate, on a Docker network with fixed addresses.
 
-- **Validators and RPC are separate roles.** Client traffic cannot slow down or crash a validator
-  directly, and a validator exposes no service except P2P.
+- **Validators and RPC are separate roles.** Clients never connect to a validator, which exposes only P2P.
 - **Only the RPC node publishes a port**, on 127.0.0.1. It has the ETH and NET namespaces only.
 - **Validators answer RPC on the loopback of their own container.** An operator reaches it with
   `docker compose exec`. It has two administrative namespaces: `PERM` reloads the allowlists, and `QBFT`
   reads the validator set and votes on it. `ADMIN` is not enabled anywhere.
-- **Static nodes, no discovery.** The members are known, so there is nothing to discover. Each node dials
-  a fixed list and the UDP discovery port is not used.
+- **Static nodes, no discovery.** The members are known, so each node dials a fixed list.
 
 ## 2. Genesis
 
@@ -28,6 +26,7 @@ Four QBFT validators and one RPC node that does not validate, on a Docker networ
 | `gasLimit` | 30,000,000 | Enough for the token deployment. It bounds the work in one block, which matters more when gas is free. |
 | `zeroBaseFee`, `baseFeePerGas` | true, 0 | Free gas. Every node also sets `--min-gas-price=0`. |
 | `mixHash`, `difficulty` | fixed | Values that Besu requires for QBFT. |
+| `nonce`, `timestamp`, `coinbase` | 0 | They have no function in this genesis. |
 | `extraData` | generated | RLP list of the four initial validators. |
 | `alloc` | empty | No account has a balance, because no account needs one. |
 
@@ -35,9 +34,9 @@ Free gas removes the cost of spam. What remains is the account allowlist and the
 
 ## 3. Consensus and fault tolerance
 
-QBFT was chosen because it has immediate finality: a block with a quorum of signatures is not
-reorganised. An application can act on the first receipt. The price is availability: without a quorum
-the network stops instead of forking. For a register of securities, stopping is the better failure.
+QBFT was chosen for its immediate finality: a block signed by a quorum is not reorganised. The price is
+availability: without a quorum the network stops instead of forking. For a register of securities,
+stopping is the better failure.
 
 With N validators, the quorum is `ceil(2N / 3)`. The network tolerates `f = floor((N - 1) / 3)`
 validators that lie, and keeps producing blocks while at most `N - quorum` are offline.
@@ -94,10 +93,9 @@ feature:
 | Leaves a record on chain | No | Yes |
 
 Neither replaces the other. In the scenario, the prospect is in the network allowlist and its transaction
-is mined. A transfer to that same account reverts, because the identity registry does not know it. The
-opposite also exists: a verified investor can hold tokens without being in the network allowlist, for
-example if a custodian operates for them. The asset rules live in the token because they must hold even
-if one operator has a wrong list.
+is mined, but a transfer to it reverts because the identity registry does not know it. By design the
+opposite is also possible: a verified investor who is not in the allowlist can hold tokens but not send
+them. The asset rules live in the token because they must hold even if one operator has a wrong list.
 
 ## 6. Key management
 
@@ -114,8 +112,7 @@ and rules, recover a balance.
 ## 7. Integration with external systems
 
 External systems use JSON-RPC and nothing else. The usual pattern is a small service between the business
-system and the RPC node. It asks the signer for a signature, sends the raw transaction, waits for the
-receipt and reads events.
+system and the RPC node. It gets each transaction signed, sends it, waits for the receipt and reads events.
 
 - **Finality.** One block is enough. There is no need to wait for confirmations.
 - **Retries.** Sending the same signed transaction twice is safe, because the nonce makes it unique.
@@ -140,7 +137,7 @@ validators.
 | 7 | 5 | 2 | 4 sites: 2+2+2+1 | 3 sites: 3+2+2, losing the 3 leaves 4 |
 
 - **Two sites are never enough.** One of them holds at least half of the validators, and the other half
-  is not a quorum. This differs from an active and passive database pair.
+  is not a quorum.
 - **With only three sites**, six validators as 2+2+2 survive: losing 2 leaves 4, which is the quorum. They
   still tolerate only one malicious validator, and no other failure during the site loss.
 - Sites add latency to each round, so `requesttimeoutseconds` has to be tuned again.
@@ -194,6 +191,5 @@ private transaction manager, was removed in Besu 25.6.0. The options now are:
 - Validator keys in an HSM and an external signer for the accounts.
 - Metrics and alerts: block height, peers, round changes, differences between allowlists.
 - Validators on separate sites, first with network partition tests.
-- Kubernetes and Terraform for deployment, a block explorer, performance tests.
-- A payment token and delivery versus payment.
+- Kubernetes, Terraform, a block explorer, performance tests, delivery versus payment.
 - A permissioning plugin, if the allowlists need one shared source.
