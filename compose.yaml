@@ -18,8 +18,6 @@ x-environment: &environment
   # Closed membership: every node dials a fixed list, so there is nothing to discover.
   BESU_DISCOVERY_ENABLED: "false"
   BESU_STATIC_NODES_FILE: /config/static-nodes.json
-  # The default is 5 peers before syncing. No node here has more than 4.
-  BESU_SYNC_MIN_PEERS: "1"
   # Free gas: these two plus zeroBaseFee in the genesis.
   BESU_MIN_GAS_PRICE: "0"
   BESU_TX_POOL_ENABLE_BALANCE_CHECK: "false"

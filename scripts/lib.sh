@@ -5,6 +5,7 @@
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 NETWORK_DIR=$ROOT/.network
 ACCOUNTS_DIR=$NETWORK_DIR/accounts
+TOKEN_REPO=$ROOT/lib/evm-rwa-security-token
 ALLOWLIST=$NETWORK_DIR/permissions_config.toml
 export RPC_PORT=${RPC_PORT:-8545}
 RPC_URL=http://127.0.0.1:$RPC_PORT
