@@ -54,17 +54,19 @@ pass "a validator applies the same rule on its own"
 pass "control: the same transaction from a listed account is mined"
 
 # --- Node allowlist ---
+# A listed node has 4 listed peers at most, so a fifth would be the outsider. Fewer than 4 is not a
+# failure: Besu can drop a duplicate connection between two listed nodes and redial it later.
 outsider_isolated() {
-  local node
+  local node peers
   peers_are outsider 0 && [[ $(height outsider) == 0 ]] || return 1
   for node in "${VALIDATORS[@]}" rpc; do
-    peers_are "$node" 4 || return 1
+    peers=$(peer_count "$node") && ((peers <= 4)) || return 1
   done
 }
 
 quiet docker compose up -d --no-deps outsider
 wait_until 60 "the outsider answers RPC" height outsider
-hold_while 10 "the unlisted node connected or a listed node lost a peer" outsider_isolated
+hold_while 10 "the unlisted node connected to the network" outsider_isolated
 pass "the unlisted sixth node stays at 0 peers and block 0 for 10 s"
 
 # The outsider restarts because Besu redials static nodes only once a minute.
