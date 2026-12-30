@@ -1,0 +1,122 @@
+name: besu-permissioned-network
+
+# Pinned by tag and by multi-platform index digest.
+x-image: &image hyperledger/besu:26.12.1@sha256:48f37aeb4881bb69394928ae383b3255d0a5026158a83af37469ba32ad6350e3
+
+x-node: &node
+  image: *image
+  # uid of the besu user in the image. The setup service gives it the volumes.
+  user: "1000:1000"
+  restart: "no"
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+x-environment: &environment
+  BESU_OPTS: -Xmx512m
+  BESU_DATA_PATH: /data
+  BESU_GENESIS_FILE: /config/genesis.json
+  # Closed membership: every node dials a fixed list, so there is nothing to discover.
+  BESU_DISCOVERY_ENABLED: "false"
+  BESU_STATIC_NODES_FILE: /config/static-nodes.json
+  # The default is 5 peers before syncing. No node here has more than 4.
+  BESU_SYNC_MIN_PEERS: "1"
+  # Free gas: these two plus zeroBaseFee in the genesis.
+  BESU_MIN_GAS_PRICE: "0"
+  BESU_TX_POOL_ENABLE_BALANCE_CHECK: "false"
+  # Both allowlists are read from /data/permissions_config.toml.
+  BESU_PERMISSIONS_NODES_CONFIG_FILE_ENABLED: "true"
+  BESU_PERMISSIONS_ACCOUNTS_CONFIG_FILE_ENABLED: "true"
+  BESU_RPC_HTTP_ENABLED: "true"
+
+# Validators answer RPC only on the loopback of their own container.
+x-validator-environment: &validator-environment
+  <<: *environment
+  BESU_RPC_HTTP_HOST: 127.0.0.1
+  BESU_RPC_HTTP_API: ETH,NET,QBFT,PERM
+
+services:
+  validator-1:
+    <<: *node
+    environment:
+      <<: *validator-environment
+      BESU_P2P_HOST: 172.30.41.11
+    volumes: ["validator-1:/data", "./.network/config:/config:ro"]
+    networks: { chain: { ipv4_address: 172.30.41.11 } }
+
+  validator-2:
+    <<: *node
+    environment:
+      <<: *validator-environment
+      BESU_P2P_HOST: 172.30.41.12
+    volumes: ["validator-2:/data", "./.network/config:/config:ro"]
+    networks: { chain: { ipv4_address: 172.30.41.12 } }
+
+  validator-3:
+    <<: *node
+    environment:
+      <<: *validator-environment
+      BESU_P2P_HOST: 172.30.41.13
+    volumes: ["validator-3:/data", "./.network/config:/config:ro"]
+    networks: { chain: { ipv4_address: 172.30.41.13 } }
+
+  validator-4:
+    <<: *node
+    environment:
+      <<: *validator-environment
+      BESU_P2P_HOST: 172.30.41.14
+    volumes: ["validator-4:/data", "./.network/config:/config:ro"]
+    networks: { chain: { ipv4_address: 172.30.41.14 } }
+
+  # The only node that publishes a port, and only on the host loopback. No administrative API.
+  rpc:
+    <<: *node
+    environment:
+      <<: *environment
+      BESU_RPC_HTTP_HOST: 0.0.0.0
+      BESU_RPC_HTTP_API: ETH,NET
+      BESU_P2P_HOST: 172.30.41.20
+    ports: ["127.0.0.1:${RPC_PORT:-8545}:8545"]
+    volumes: ["rpc:/data", "./.network/config:/config:ro"]
+    networks: { chain: { ipv4_address: 172.30.41.20 } }
+
+  # Sixth node for the permission check. Same configuration, but its key is in no allowlist.
+  outsider:
+    <<: *node
+    profiles: [outsider]
+    environment:
+      <<: *validator-environment
+      BESU_P2P_HOST: 172.30.41.66
+    volumes: ["outsider:/data", "./.network/config:/config:ro"]
+    networks: { chain: { ipv4_address: 172.30.41.66 } }
+
+  # One-shot container that writes one node key into each volume.
+  setup:
+    image: *image
+    profiles: [setup]
+    user: "0:0"
+    entrypoint: ["bash", "/setup/generate-node-keys.sh"]
+    # No network. The host name only has to resolve, for the logger.
+    network_mode: none
+    hostname: localhost
+    tmpfs: [/tmp]
+    volumes:
+      - ./config:/setup:ro
+      - validator-1:/volumes/validator-1
+      - validator-2:/volumes/validator-2
+      - validator-3:/volumes/validator-3
+      - validator-4:/volumes/validator-4
+      - rpc:/volumes/rpc
+      - outsider:/volumes/outsider
+
+volumes:
+  validator-1:
+  validator-2:
+  validator-3:
+  validator-4:
+  rpc:
+  outsider:
+
+networks:
+  # Fixed addresses: the node allowlist matches the key, the IP and the port.
+  chain:
+    ipam: { config: [{ subnet: 172.30.41.0/24 }] }
